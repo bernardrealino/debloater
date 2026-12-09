@@ -97,6 +97,57 @@ export default function Debloat({ device, act, notify }) {
   const l = info && info.launcher;
   const stockHomes = l ? l.stock : [];
 
+  // One button for the whole job. Done = the Lite Launcher is the home screen, the stock home screen is off and
+  // every “Recommended” app is off. Apps marked “If unused” (YouTube, Netflix, …) are never touched.
+  const safeOn = packages.filter((p) => p.level === 'safe' && p.state === 'enabled');
+  const safeOff = packages.filter((p) => p.level === 'safe' && p.state !== 'enabled');
+  const stockOff = packages.filter((p) => p.group === 'Home screen' && p.level === 'caution' && p.state !== 'enabled');
+  const fullyDone = !!l && l.installed && l.isHome && !stockHomes.length && !safeOn.length;
+
+  const debloatAll = async () => {
+    const post = (path, body) => act(() => api('POST', `/api/devices/${enc}/${path}`, body));
+    if (!fullyDone) {
+      const steps = [!l.installed && 'install the Lite Launcher', (stockHomes.length || safeOn.length) && `switch off ${plural(stockHomes.length + safeOn.length, 'app')} (the stock home screen and the “Recommended” apps)`, !l.isHome && 'make the Lite Launcher the home screen'].filter(Boolean);
+      if (!confirm(`Debloat ${device.name}?
+
+This will ${steps.join(', ')}.
+
+Apps marked “If unused”, such as YouTube and Netflix, stay as they are. “Undo debloat” puts everything back.`)) return;
+      setBusy('quick');
+      let ok = true;
+      if (!l.installed) ok = !!(await post('launcher', { action: 'install' }));
+      const list = [...new Set([...stockHomes, ...safeOn.map((p) => p.pkg)])];
+      if (ok && list.length) {
+        const r = await post('debloat', { action: 'disable', packages: list });
+        ok = !!r;
+        if (r) setFailed(r.failed);
+      }
+      let message = '';
+      if (ok && !l.isHome) {
+        const r = await post('launcher', { action: 'home' });
+        ok = !!r;
+        if (r) message = r.isHome ? '' : r.message;
+      }
+      setBusy('');
+      if (ok) notify(message || 'Done. The TV is debloated.');
+    } else {
+      if (!confirm(`Undo the debloating on ${device.name}?
+
+This puts back the ${plural(safeOff.length, 'app')} switched off as “Recommended”, brings the stock home screen back and removes the Lite Launcher.`)) return;
+      setBusy('quick');
+      let ok = true;
+      const list = [...safeOff, ...stockOff].map((p) => p.pkg);
+      if (list.length) ok = !!(await post('debloat', { action: 'restore', packages: list }));
+      if (ok && l.installed) ok = !!(await post('launcher', { action: 'uninstall' }));
+      setBusy('');
+      if (ok) {
+        setFailed([]);
+        notify('Undone. The TV is back to how it was.');
+      }
+    }
+    load();
+  };
+
   return (
     <>
       <div className="page-head">
@@ -113,6 +164,22 @@ export default function Debloat({ device, act, notify }) {
         <div className="empty"><Icon name={loading ? 'spinner-gap' : 'warning-circle'} className={loading ? 'spin' : ''} />{loading ? 'Reading the app list from the TV…' : 'Could not read the app list. Press Refresh to try again.'}</div>
       ) : (
         <>
+          <section className="panel" aria-label="Debloat in one step">
+            <div className="row gap16">
+              <div className="grow">
+                <h2 className="ptitle"><Icon name="magic-wand" />{fullyDone ? 'This TV is debloated' : 'Debloat in one step'}</h2>
+                <div className="muted">
+                  {fullyDone
+                    ? 'The Lite Launcher is the home screen and the recommended apps are switched off. Undo puts it all back.'
+                    : 'Installs the Lite Launcher, makes it the home screen and switches off the stock home screen and the “Recommended” apps. Apps marked “If unused” stay on. You can undo it with the same button.'}
+                </div>
+              </div>
+              <button className={`btn ${fullyDone ? '' : 'primary'}`} disabled={!!busy || (!l.available && !l.installed)} onClick={debloatAll}>
+                <Icon name={fullyDone ? 'arrow-counter-clockwise' : 'broom'} />{busy === 'quick' ? 'Working…' : fullyDone ? 'Undo debloat' : 'Debloat this TV'}
+              </button>
+            </div>
+          </section>
+
           <div className="notice info">
             <Icon name="shield-check" />
             <span className="grow">Nothing is deleted for good. “Switch off” freezes an app; “Remove” takes it away for this TV’s user but keeps its files. Both can be undone here with “Put back”, or by a factory reset. Parts the TV cannot run without are locked.</span>

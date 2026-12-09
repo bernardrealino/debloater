@@ -11,6 +11,7 @@ One Windows program that switches off or removes the preinstalled apps you do no
 3. Double-click `debloater.exe`. A console window opens and the page opens in your browser. Close the console window to stop it.
 4. If adb is not on the PC, the page offers to download Google's SDK Platform-Tools (about 7 MB) into `%LOCALAPPDATA%\Debloater`. You can also point it at a copy you already have, or put a `platform-tools` folder next to the exe.
 5. Plug the TV in by USB or type its IP address and press **Connect**. The first time, the TV asks you to allow this PC.
+6. Press **Debloat this TV**. It installs the Lite Launcher, makes it the home screen and switches off the stock home screen and the apps labelled Recommended. The same button then reads **Undo debloat** and puts everything back. Apps labelled If unused, such as YouTube and Netflix, are never touched by it.
 
 Windows SmartScreen may warn about the exe because it is not code-signed. Choose **More info → Run anyway**.
 
