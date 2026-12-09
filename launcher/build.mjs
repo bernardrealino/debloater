@@ -11,7 +11,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, '..', 'vendor', 'lite-launcher.apk');
 const BUILD = path.join(HERE, 'build');
 const KEYSTORE = path.join(HERE, 'launcher.keystore');
-const VERSION = { code: '3', name: '3.0' };
+const VERSION = { code: '4', name: '4.0' };
 const EXE = process.platform === 'win32' ? '.exe' : '';
 
 const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Android', 'Sdk'), path.join(os.homedir(), 'Android', 'Sdk'), path.join(os.homedir(), 'Library', 'Android', 'sdk')]

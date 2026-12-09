@@ -12,6 +12,10 @@
 
     <!-- Lets the launcher see the apps it has to show (Android 11 and newer). -->
     <queries>
+        <!-- For the remote button service: is Google TV Home on, and where do the buttons go. -->
+        <package android:name="com.google.android.apps.tv.launcherx" />
+        <package android:name="com.google.android.youtube.tv" />
+        <package android:name="com.netflix.ninja" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
@@ -48,5 +52,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- YouTube and Netflix remote buttons. Debloater switches this on. -->
+        <service
+            android:name=".KeyService"
+            android:exported="true"
+            android:label="@string/keys_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/keys" />
+        </service>
     </application>
 </manifest>

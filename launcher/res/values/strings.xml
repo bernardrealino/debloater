@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Lite Launcher</string>
+    <string name="keys_label">Lite Launcher remote buttons</string>
+    <string name="keys_description">Opens YouTube and Netflix from their remote buttons while Google TV Home is switched off.</string>
 </resources>

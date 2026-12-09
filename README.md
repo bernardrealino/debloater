@@ -32,6 +32,8 @@ The built-in list of known packages is in [server/debloat.js](server/debloat.js)
 
 A small home screen: a large clock and date, the network status, a dock of up to five favourites, and an All apps view with the TV inputs and apps as large tiles (sorted A–Z or by most used, with hide, reorder and uninstall). It loads no recommendations or adverts.
 
+On Google TV the remote’s YouTube and Netflix buttons go through the stock home screen and do nothing once it is switched off. The launcher includes a small accessibility service that opens the two apps instead; installing the launcher from Debloater switches it on, and removing it switches it off. It reads only those two keys. If you installed an older version, press **Install again**.
+
 Its source is in [launcher/](launcher/) and the built APK is [vendor/lite-launcher.apk](vendor/lite-launcher.apk), which is embedded in the exe. The package name is `com.adbdeck.lite` and it is signed with `launcher/launcher.keystore` (password `android`), so it updates in place on TVs that got it from ADB Deck. To rebuild it you need a JDK and the Android SDK (build-tools and a platform), then run `npm run build:launcher`.
 
 ## Build it

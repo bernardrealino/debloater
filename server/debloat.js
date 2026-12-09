@@ -6,14 +6,14 @@ import { hasLauncherApk, launcherApkFile } from './assets.js';
 // (or a factory reset), because the app's files stay on the system partition.
 
 // The package name stays com.adbdeck.lite so TVs set up with ADB Deck update in place.
-export const LAUNCHER = { pkg: 'com.adbdeck.lite', activity: 'com.adbdeck.lite/.MainActivity' };
+export const LAUNCHER = { pkg: 'com.adbdeck.lite', activity: 'com.adbdeck.lite/.MainActivity', keys: 'com.adbdeck.lite/com.adbdeck.lite.KeyService' };
 
 // level: safe     = bloat on almost every TV, recommended to switch off
 //        optional = a real app or feature; switch off if you do not use it
 //        caution  = switching it off removes a feature or needs a replacement first
 const CATALOG = {
   // Home screens and what feeds them
-  'com.google.android.apps.tv.launcherx': ['Google TV Home', 'The stock home screen with recommendations and ads. Switch off only after another launcher is your home screen.', 'caution', 'Home screen'],
+  'com.google.android.apps.tv.launcherx': ['Google TV Home', 'The stock home screen with recommendations and ads. Switch off only after another launcher is your home screen. The remote’s YouTube and Netflix buttons rely on it; the Lite Launcher takes them over.', 'caution', 'Home screen'],
   'com.google.android.tvlauncher': ['Android TV Home', 'The stock home screen. Switch off only after another launcher is your home screen.', 'caution', 'Home screen'],
   'com.google.android.leanbacklauncher': ['Leanback Launcher', 'The old stock home screen. Switch off only after another launcher is your home screen.', 'caution', 'Home screen'],
   'com.google.android.tvrecommendations': ['Home screen recommendations', 'Fills the stock home screen with suggested content.', 'safe', 'Home screen'],
@@ -157,6 +157,18 @@ function describe(pkg, dev) {
   return { ...base, name: '', note: 'Not in the list of known apps. Look the name up before switching it off.', level: 'unknown', group: 'Other system parts' };
 }
 
+// The accessibility service that keeps the YouTube and Netflix buttons working. Other services stay as they are.
+async function setRemoteKeys(serial, on) {
+  const r = await sh(serial, 'settings get secure enabled_accessibility_services', { timeout: 15000 });
+  if (r.code !== 0) return false;
+  const others = r.stdout.trim().split(':').filter((s) => s && s !== 'null' && !s.startsWith(`${LAUNCHER.pkg}/`));
+  const list = on ? [...others, LAUNCHER.keys] : others;
+  // The names go through the TV's shell, and some contain "$".
+  const write = list.length ? `settings put secure enabled_accessibility_services '${list.join(':')}'` : 'settings delete secure enabled_accessibility_services';
+  const w = await sh(serial, `${write} && settings put secure accessibility_enabled ${list.length ? 1 : 0}`, { timeout: 15000 });
+  return w.code === 0;
+}
+
 async function launcherState(serial, dev) {
   return {
     available: hasLauncherApk(),
@@ -224,7 +236,8 @@ export function debloatRoutes(app, wrap) {
       const r = await adb(['-s', serial, 'install', '-r', launcherApkFile()], { timeout: 120000 });
       const text = (r.stdout + r.stderr).trim();
       if (r.code !== 0 || !/Success/.test(text)) return res.status(400).json({ error: text.split(/\r?\n/).pop() || 'Install failed.' });
-      return res.json({ message: 'Lite Launcher is installed.' });
+      const keys = await setRemoteKeys(serial, true);
+      return res.json({ message: keys ? 'Lite Launcher is installed.' : 'Lite Launcher is installed, but the YouTube and Netflix buttons could not be set up.' });
     }
     if (action === 'home') {
       const dev = await readDevice(serial);
@@ -253,6 +266,7 @@ export function debloatRoutes(app, wrap) {
       if (!after.homes.some((p) => p !== LAUNCHER.pkg && realHome(p) && !after.disabled.has(p))) {
         return res.status(400).json({ error: 'No other home screen is switched on. Restore the stock home screen in the list below first, then remove the Lite Launcher.' });
       }
+      await setRemoteKeys(serial, false);
       const r = await adb(['-s', serial, 'uninstall', LAUNCHER.pkg], { timeout: 60000 });
       await sh(serial, 'input keyevent 3', { timeout: 10000 });
       return /Success/.test(r.stdout) ? res.json({ message: 'Lite Launcher was removed and the stock home screen is back.' }) : res.status(400).json({ error: (r.stdout + r.stderr).trim() || 'Could not remove it.' });
