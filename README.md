@@ -2,6 +2,8 @@
 
 One Windows program that switches off or removes the preinstalled apps you do not want on a Google TV / Android TV, puts them back when you change your mind, and installs the Lite Launcher as a lighter home screen. It talks to the TV over adb.
 
+![Debloater in the browser](docs/debloater.png)
+
 ## Use it
 
 1. Download `debloater.exe` from the [latest release](../../releases/latest).
@@ -13,6 +15,8 @@ One Windows program that switches off or removes the preinstalled apps you do no
 Windows SmartScreen may warn about the exe because it is not code-signed. Choose **More info → Run anyway**.
 
 ## What the labels mean
+
+![Choosing what to switch off](docs/choose.png)
 
 | Label | Meaning |
 |---|---|
@@ -31,6 +35,8 @@ The built-in list of known packages is in [server/debloat.js](server/debloat.js)
 ## Lite Launcher
 
 A small home screen: a large clock and date, the network status, a dock of up to five favourites, and an All apps view with the TV inputs and apps as large tiles (sorted A–Z or by most used, with hide, reorder and uninstall). It loads no recommendations or adverts.
+
+![Lite Launcher on the TV](docs/launcher.png)
 
 On Google TV the remote’s YouTube and Netflix buttons go through the stock home screen and do nothing once it is switched off. The launcher includes a small accessibility service that opens the two apps instead; installing the launcher from Debloater switches it on, and removing it switches it off. It reads only those two keys. If you installed an older version, press **Install again**.
 
