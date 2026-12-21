@@ -177,7 +177,7 @@ async function launcherState(serial, dev) {
     currentHome: dev.currentHome,
     homes: dev.homes.filter(realHome),
     // What "switch the stock home screen off" has to switch off: other home screens and the recovery helper.
-    stock: [...dev.homes.filter((h) => realHome(h) && h !== LAUNCHER.pkg), ...(dev.present.has(RECOVERY) && !dev.disabled.has(RECOVERY) ? [RECOVERY] : [])],
+    stock: [...dev.homes.filter((h) => realHome(h) && h !== LAUNCHER.pkg), ...(dev.present.has(RECOVERY) ? [RECOVERY] : [])],
   };
 }
 
@@ -211,18 +211,23 @@ export function debloatRoutes(app, wrap) {
     // Keep the recovery helper in step with the stock home screen.
     if (packages.some((p) => STOCK_HOMES.has(p)) && !packages.includes(RECOVERY)) {
       const dev = await readDevice(serial);
-      const off = !dev.present.has(RECOVERY) || dev.disabled.has(RECOVERY);
-      if (dev.system.has(RECOVERY) && (action === 'restore' ? off : !off)) packages.push(RECOVERY);
+      // Switching off means removing it for this user (see below), so a disabled copy still counts as there.
+      const there = dev.present.has(RECOVERY);
+      const off = !there || dev.disabled.has(RECOVERY);
+      if (dev.system.has(RECOVERY) && (action === 'restore' ? off : there)) packages.push(RECOVERY);
     }
 
     const results = [];
     for (const pkg of packages) {
       let r;
-      if (action === 'disable') r = await sh(serial, `pm disable-user --user 0 ${pkg}`, { timeout: 20000 });
-      else if (action === 'remove') r = await sh(serial, `pm uninstall -k --user 0 ${pkg}`, { timeout: 30000 });
+      // The recovery helper is removed for this user, not switched off: a Play Store update switches a disabled
+      // copy back on, and after the next restart it takes the Home button and loops. Restore puts it back as usual.
+      const removeIt = action === 'remove' || (action === 'disable' && pkg === RECOVERY);
+      if (removeIt) r = await sh(serial, `pm uninstall -k --user 0 ${pkg}`, { timeout: 30000 });
+      else if (action === 'disable') r = await sh(serial, `pm disable-user --user 0 ${pkg}`, { timeout: 20000 });
       else r = await sh(serial, `cmd package install-existing --user 0 ${pkg} >/dev/null 2>&1; pm enable --user 0 ${pkg}`, { timeout: 30000 });
       const text = (r.stdout + r.stderr).trim();
-      const ok = r.code === 0 && (action === 'remove' ? /Success/.test(text) : /new state/.test(text));
+      const ok = r.code === 0 && (removeIt ? /Success/.test(text) : /new state/.test(text));
       results.push({ pkg, ok, message: ok ? '' : text.split(/\r?\n/).pop().slice(0, 200) || 'No answer from the device.' });
     }
     res.json({ results, done: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok) });
